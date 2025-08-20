@@ -9,7 +9,7 @@
 
 #define MATRIX(x) {x, 0.0, 0.0, 0.0, 0.0, x, 0.0, 0.0, 0.0, 0.0, x, 0.0, 0.0, 0.0, 0.0, x}
 void framebuffer_size_callback(GLFWwindow *window, int width, int height);
-void terminal_debug();
+void mouse_button_callback(GLFWwindow *window, int button, int action, int mods); 
 
 // Make the lines for the origin
 float origin[] = {
@@ -31,6 +31,10 @@ float point[] = {
 	 0.1f, 1.0f,   0.0f, 1.0f, 0.0f
 };
 
+vec3 pointPositions[512];
+int amountOfPoints = 0;
+mat4 view = MATRIX(1);
+
 int main() {
 	// Initialize glfw
 	if( !glfwInit() )
@@ -51,6 +55,7 @@ int main() {
 	}
 
 	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+	glfwSetMouseButtonCallback(window, mouse_button_callback);
 	glfwMakeContextCurrent(window);
 
 	// Initialize glad
@@ -89,7 +94,7 @@ int main() {
 	glBindVertexArray(pointVAO);
 
 	glGenBuffers(1, &pointVBO);
-	glBindBuffer(GL_ARRAY_BUFFER, originVBO);
+	glBindBuffer(GL_ARRAY_BUFFER, pointVBO);
 
 	glBufferData(GL_ARRAY_BUFFER, sizeof(point), point, GL_STATIC_DRAW);
 
@@ -115,25 +120,32 @@ int main() {
 
 		Shaderuse(*plotShader);
 
+		unsigned int viewLocation = glGetUniformLocation(plotShader->program, "view");
+		glUniformMatrix4fv(viewLocation, 1, GL_FALSE, (float *)view);
+
 		// Making of the origin
 		glBindVertexArray(originVAO);
 
 		mat4 model = MATRIX(1.0);
 		glUniformMatrix4fv(modelLocation, 1, GL_FALSE, (float *)model);
-		glDrawArrays(GL_LINES, 0, 2);
+		glDrawArrays(GL_LINES, 0, 4);
 
 		// Making of the points
 
 		glBindVertexArray(pointVAO);
 
-		for (int i = 0; i < 40; i++) {
-			mat4 model = MATRIX(1.0);			
-			glm_rotate(model, glm_rad((365 / 40) * i), (vec3){0.0f, 0.0f, 1.0f});
-			glm_scale(model, (vec3){0.03, 0.03, 1.0});
-			
-			glUniformMatrix4fv(modelLocation, 1, GL_FALSE, (float *)model);
+		printf("%d", amountOfPoints);
+		for (int a = 0; a < amountOfPoints; a++) {
+			for (int i = 0; i < 40; i++) {
+				mat4 model = MATRIX(1.0);			
+				glm_translate(model, pointPositions[a]);
+				glm_rotate(model, glm_rad((365 / 40) * i), (vec3){0.0f, 0.0f, 1.0f});
+				glm_scale(model, (vec3){0.01, 0.01, 1.0});
+				
+				glUniformMatrix4fv(modelLocation, 1, GL_FALSE, (float *)model);
 
-			glDrawArrays(GL_TRIANGLES, 0, 6);
+				glDrawArrays(GL_TRIANGLES, 0, 6);
+			}
 		}
 
 		// Swaping and taking in poll events
@@ -156,6 +168,24 @@ void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
 	glViewport(0, 0, width, height);
 }
 
-void terminal_debug() {
+void mouse_button_callback(GLFWwindow *window, int button, int action, int mods) {
+	double xpos, ypos;
+	glfwGetCursorPos(window, &xpos, &ypos);
 
+	int width, height;
+	glfwGetWindowSize(window, &width, &height);
+
+	// Convert to normalized OpenGL coordinates
+	float x = (xpos / width) * 2.0f - 1.0f;
+	float y = 1.0f - (ypos / height) * 2.0f;
+
+	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
+		if (amountOfPoints < 512) {
+			pointPositions[amountOfPoints][0] = x;
+			pointPositions[amountOfPoints][1] = y;
+			pointPositions[amountOfPoints][2] = 0.0f;
+			amountOfPoints++;
+		}
+	}
+	/* TODO: ADD PANNING */
 }
