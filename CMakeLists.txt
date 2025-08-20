@@ -18,11 +18,16 @@ headers/)
 add_library(glad include/glad/glad.c)
 
 add_executable(main src/main.c)
+add_executable(circleGen src/circleGen.c)
+
+target_link_libraries(circleGen
+PUBLIC m)
 
 target_link_libraries(main 
 PUBLIC ${OPENGL_gl_LIBRARY}
 PUBLIC glfw
 PUBLIC glad
 PUBLIC cglm
+PUBLIC m
 PUBLIC shaders)
 
