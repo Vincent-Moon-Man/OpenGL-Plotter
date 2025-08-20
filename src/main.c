@@ -7,8 +7,11 @@
 
 #include <shaders/shader.h>
 
+#define MATRIX(x) {x, 0.0, 0.0, 0.0, 0.0, x, 0.0, 0.0, 0.0, 0.0, x, 0.0, 0.0, 0.0, 0.0, x}
 void framebuffer_size_callback(GLFWwindow *window, int width, int height);
+void terminal_debug();
 
+// Make the lines for the origin
 float origin[] = {
 	// Verticies   // Colors
 	-1.0f,  0.0f,  1.0f, 0.0f, 0.0f,
@@ -18,13 +21,18 @@ float origin[] = {
 	 0.0f,  1.0f,  0.0f, 0.0f, 1.0f,
 };
 
+// Making the triangle to repeat around in a circle
 float point[] = {
- 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
--0.1f, 1.0f, 0.0f, 1.0f, 0.0f,
- 0.1f, 1.0f, 0.0f, 1.0f, 0.0f
+	// Verticies   // Colors
+	 0.0f, 0.0f,   0.0f, 1.0f, 0.0f,
+
+	-0.1f, 1.0f,   0.0f, 1.0f, 0.0f,
+
+	 0.1f, 1.0f,   0.0f, 1.0f, 0.0f
 };
 
 int main() {
+	// Initialize glfw
 	if( !glfwInit() )
 	{
 		printf("Failed to initialize GLFW\n");
@@ -35,6 +43,7 @@ int main() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
+	// Make the main window
 	GLFWwindow* window = glfwCreateWindow(800, 600, "OpenGL Plotter", NULL, NULL);
 	if ( !window ) {
 		glfwTerminate();
@@ -44,6 +53,7 @@ int main() {
 	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 	glfwMakeContextCurrent(window);
 
+	// Initialize glad
 	if ( !gladLoadGLLoader((GLADloadproc)glfwGetProcAddress) )	 {
 		printf("Failed to initialize glad\n");
 		return -1;
@@ -52,6 +62,9 @@ int main() {
 	Shader_t *plotShader = malloc(sizeof(Shader_t));
 	ShaderRead("../resources/shaders/plot.vert", "../resources/shaders/plot.frag", plotShader);
 
+	// --------------------------- VAO's ---------------------------------------------------
+	
+	// Origin VAO
 	unsigned int originVAO, originVBO;
 	glGenVertexArrays(1, &originVAO);
 	glBindVertexArray(originVAO);
@@ -70,6 +83,7 @@ int main() {
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 
+	// Point VAO
 	unsigned int pointVAO, pointVBO;
 	glGenVertexArrays(1, &pointVAO);
 	glBindVertexArray(pointVAO);
@@ -88,15 +102,11 @@ int main() {
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 
-	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-	
-	mat4 model = {
-		1.0f, 0.0f, 0.0f, 0.0f,
-		0.0f, 1.0f, 0.0f, 0.0f,
-		0.0f, 0.0f, 1.0f, 0.0f,
-		0.0f, 0.0f, 0.0f, 1.0f
-	};
+	// ---------------------------- MAIN ------------------------------------
 
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+
+	mat4 model = MATRIX(1.0);
 	unsigned int modelLocation = glGetUniformLocation(plotShader->program, "model");
 	glUniformMatrix4fv(modelLocation, 1, GL_FALSE, (float *)model);
 
@@ -105,20 +115,19 @@ int main() {
 
 		Shaderuse(*plotShader);
 
+		// Making of the origin
 		glBindVertexArray(originVAO);
 
-		glDrawArrays(GL_LINES, 0, 4);
+		mat4 model = MATRIX(1.0);
+		glUniformMatrix4fv(modelLocation, 1, GL_FALSE, (float *)model);
+		glDrawArrays(GL_LINES, 0, 2);
+
+		// Making of the points
 
 		glBindVertexArray(pointVAO);
 
 		for (int i = 0; i < 40; i++) {
-			mat4 model = {
-				1.0f, 0.0f, 0.0f, 0.0f,
-				0.0f, 1.0f, 0.0f, 0.0f,
-				0.0f, 0.0f, 1.0f, 0.0f,
-				0.0f, 0.0f, 0.0f, 1.0f
-			};
-			
+			mat4 model = MATRIX(1.0);			
 			glm_rotate(model, glm_rad((365 / 40) * i), (vec3){0.0f, 0.0f, 1.0f});
 			glm_scale(model, (vec3){0.03, 0.03, 1.0});
 			
@@ -127,9 +136,13 @@ int main() {
 			glDrawArrays(GL_TRIANGLES, 0, 6);
 		}
 
+		// Swaping and taking in poll events
 		glfwSwapBuffers(window);
 		glfwPollEvents();
+
 	}
+
+	// Deletion
 	ShaderDelete(*plotShader);
 	free(plotShader);
 
@@ -141,4 +154,8 @@ int main() {
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
 	glViewport(0, 0, width, height);
+}
+
+void terminal_debug() {
+
 }

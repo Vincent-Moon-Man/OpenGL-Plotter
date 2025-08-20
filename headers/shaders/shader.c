@@ -2,16 +2,16 @@
 
 void ShaderRead(char *vertexPath, char *fragmentPath, Shader_t *shader) {
     // Make a pointer pointing to 1024 characters
-    char *fragmentCode = malloc(sizeof(char) * 1024);
-    char *vertexCode = malloc(sizeof(char) * 1024);
+    const GLchar *fragmentCode = malloc(sizeof(char) * 1024);
+    const GLchar *vertexCode = malloc(sizeof(char) * 1024);
     
     // Make the File variables to read from
     FILE *vertexFile = fopen(vertexPath, "r");
     FILE *fragmentFile = fopen(fragmentPath, "r");
 
     // Make the line variables as line bufferes while going through the file
-    char vertexLine[512];
-    char fragmentLine[512];
+    const GLchar vertexLine[512];
+    const GLchar fragmentLine[512];
 
     // Get the size for debugging
     size_t vertexSize = 0;
