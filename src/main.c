@@ -7,9 +7,15 @@
 
 #include <shaders/shader.h>
 
+// Matrix Macro
 #define MATRIX(x) {x, 0.0, 0.0, 0.0, 0.0, x, 0.0, 0.0, 0.0, 0.0, x, 0.0, 0.0, 0.0, 0.0, x}
+
+// callbacks
 void framebuffer_size_callback(GLFWwindow *window, int width, int height);
 void mouse_button_callback(GLFWwindow *window, int button, int action, int mods); 
+
+void plotPoint(float width, float height, float x, float y);
+void simpleEquation(GLFWwindow *window);
 
 // Make the lines for the origin
 float origin[] = {
@@ -31,9 +37,11 @@ float point[] = {
 	 0.1f, 1.0f,   0.0f, 1.0f, 0.0f
 };
 
-vec3 pointPositions[512];
+vec3 pointPositions[1024];
 int amountOfPoints = 0;
 mat4 view = MATRIX(1);
+
+
 
 int main() {
 	// Initialize glfw
@@ -48,7 +56,7 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 	// Make the main window
-	GLFWwindow* window = glfwCreateWindow(800, 600, "OpenGL Plotter", NULL, NULL);
+	GLFWwindow* window = glfwCreateWindow(800, 800, "OpenGL Plotter", NULL, NULL);
 	if ( !window ) {
 		glfwTerminate();
 		return -1;
@@ -113,7 +121,6 @@ int main() {
 
 	mat4 model = MATRIX(1.0);
 	unsigned int modelLocation = glGetUniformLocation(plotShader->program, "model");
-	glUniformMatrix4fv(modelLocation, 1, GL_FALSE, (float *)model);
 
 	while (!glfwWindowShouldClose(window)) {
 		glClear(GL_COLOR_BUFFER_BIT);
@@ -133,8 +140,9 @@ int main() {
 		// Making of the points
 
 		glBindVertexArray(pointVAO);
+		
+		simpleEquation(window);
 
-		printf("%d", amountOfPoints);
 		for (int a = 0; a < amountOfPoints; a++) {
 			for (int i = 0; i < 40; i++) {
 				mat4 model = MATRIX(1.0);			
@@ -165,27 +173,42 @@ int main() {
 }
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
-	glViewport(0, 0, width, height);
+	// glViewport(0, 0, width, height);
+}
+
+void plotPoint(float width, float height, float x, float y) {
+	// Convert to normalized OpenGL coordinates
+	float xpos = (x / width);
+	float ypos = (y / height);
+
+	if (amountOfPoints < 1024) {
+		pointPositions[amountOfPoints][0] = xpos;
+		pointPositions[amountOfPoints][1] = ypos;
+		pointPositions[amountOfPoints][2] = 0.0f;
+		amountOfPoints++;
+	}
 }
 
 void mouse_button_callback(GLFWwindow *window, int button, int action, int mods) {
 	double xpos, ypos;
 	glfwGetCursorPos(window, &xpos, &ypos);
 
-	int width, height;
+	int height, width;
 	glfwGetWindowSize(window, &width, &height);
 
-	// Convert to normalized OpenGL coordinates
-	float x = (xpos / width) * 2.0f - 1.0f;
-	float y = 1.0f - (ypos / height) * 2.0f;
-
 	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
-		if (amountOfPoints < 512) {
-			pointPositions[amountOfPoints][0] = x;
-			pointPositions[amountOfPoints][1] = y;
-			pointPositions[amountOfPoints][2] = 0.0f;
-			amountOfPoints++;
-		}
+		plotPoint(width, height, xpos, ypos);
 	}
 	/* TODO: ADD PANNING */
+}
+
+void simpleEquation(GLFWwindow *window) {
+	int width, height;
+
+	glfwGetWindowSize(window, &width, &height);
+
+	for (int i = 0; i < 1024.0f; i++) {
+		float y = i;
+		plotPoint(width, height, i, y);
+	}
 }
